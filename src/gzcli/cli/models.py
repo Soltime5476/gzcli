@@ -7,21 +7,26 @@ from gzcli.api.models.edit import (
     ChallengeNetworkMode,
     ChallengeUpdateModel
 )
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_serializer, model_serializer
 
 ChallengeAttachmentType = Literal["file", "archive", "remote"]
 
 class ChallengeScoring(BaseModel):
     difficulty: float = Field(gt=0.0, le=5.0, default=1.0)
-    basePoints: Optional[int] = Field(gt=0, default=500)
-    minScoreRatio: Optional[float] = Field(ge=0.0, le=1.0, default=0.2)
-    bloodBonus: Optional[bool] = True
+    basePoints: Optional[int] = Field(gt=0, default=500, serialization_alias="originalScore")
+    minScoreRatio: Optional[float] = Field(ge=0.0, le=1.0, default=0.2, serialization_alias="minScoreRate")
+    bloodBonus: Optional[bool] = Field(default=True, serialization_alias="disableBloodBonus")
+
+    @field_serializer("bloodBonus")
+    def serialize_blood_bonus(self, value: Optional[bool]) -> bool:
+        return not value if value is not None else False
 
 
 class InstanceLimits(BaseModel):
-    cpu: Optional[int] = Field(default=None, ge=1, le=1024)
-    memory: Optional[int] = Field(default=None, ge=32, le=1048576)
-    storage: Optional[int] = Field(default=None, ge=0, le=1048576)
+    cpu: Optional[int] = Field(default=None, ge=1, le=1024, serialization_alias="cpuCount")
+    memory: Optional[int] = Field(default=None, ge=32, le=1048576, serialization_alias="memoryLimit")
+    storage: Optional[int] = Field(default=None, ge=0, le=1048576, serialization_alias="storageLimit")
+    
 
 class ChallengeAttachment(BaseModel):
     type: ChallengeAttachmentType
@@ -33,21 +38,20 @@ class ChallengeBuildScripts(BaseModel):
 
 
 class ChallengeContainerProperties(BaseModel):
-    image: str
-    servicePort: int = Field(ge=1, le=65535)
+    image: str = Field(serialization_alias="containerImage")
+    servicePort: int = Field(ge=1, le=65535, serialization_alias="exposePort")
     networkMode: Optional[ChallengeNetworkMode] = "Open"
     enableTrafficCapture: Optional[bool] = None
     limits: Optional[InstanceLimits] = None
 
-    def flat(self) -> dict:
-        """dump a flat dict with no nesting for API requests"""
-        flat_obj = {
-            "containerImage": self.image,
-            "exposePort": self.servicePort,
-            "enableTrafficCapture": self.enableTrafficCapture,
-        }
-        if self.limits:
-            flat_obj.update(self.limits.model_dump())
+    @model_serializer(mode="wrap")
+    def serialize_model(self, handler) -> dict:
+        """dump a flat dict with no nesting on InstanceLimits for API requests"""
+        flat_obj = handler(self)
+        # merge inner limits dict into top level keys
+        instance_limits = flat_obj.pop("limits", None)
+        if instance_limits:
+            flat_obj.update(instance_limits)
         return flat_obj
 
 
@@ -74,10 +78,17 @@ class ChallengeSpec(BaseModel):
     def is_dynamic_deployment(self):
         return "dynamic" in self.deployment.deploymentType.lower()
 
-    def serialize_model(self) -> ChallengeUpdateModel:
-        """dump a flat dict with no nesting for API requests"""
-        model = ChallengeUpdateModel()
-        return model
+    def serialize_update_request(self) -> ChallengeUpdateModel:
+        """convert the challenge spec to API request model"""
+        data = {
+            "content": self.description,
+            "hints": self.hints,
+            "submissionLimit": self.maxAttempts,
+            **self.scoring.model_dump(by_alias=True),
+        }
+        if self.deployment.containers is not None:
+            data.update(self.deployment.containers.model_dump(by_alias=True))
+        return ChallengeUpdateModel.model_validate(data)
 
 
 class GameSpec:
