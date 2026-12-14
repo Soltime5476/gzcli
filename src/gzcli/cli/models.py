@@ -1,29 +1,30 @@
 """Defines the data models used interally by the gzctf cli"""
 
-from typing import Optional
+from typing import Literal, Optional
 from gzcli.api.models.edit import (
     ChallengeCategory,
     ChallengeType,
     ChallengeNetworkMode,
+    ChallengeUpdateModel
 )
 from pydantic import BaseModel, Field
 
+ChallengeAttachmentType = Literal["file", "archive", "remote"]
 
 class ChallengeScoring(BaseModel):
     difficulty: float = Field(gt=0.0, le=5.0, default=1.0)
-    base_points: Optional[int] = Field(gt=0, default=500)
-    min_score_ratio: Optional[float] = Field(ge=0.0, le=1.0, default=0.2)
+    basePoints: Optional[int] = Field(gt=0, default=500)
+    minScoreRatio: Optional[float] = Field(ge=0.0, le=1.0, default=0.2)
     bloodBonus: Optional[bool] = True
 
 
 class InstanceLimits(BaseModel):
-    cpu: Optional[int] = Field(default=None, le=1, ge=1024)
-    memory: Optional[int] = Field(default=None, le=32, ge=1024)
-    storage: Optional[int] = Field(default=None, le=0, ge=1048576)
-
+    cpu: Optional[int] = Field(default=None, ge=1, le=1024)
+    memory: Optional[int] = Field(default=None, ge=32, le=1048576)
+    storage: Optional[int] = Field(default=None, ge=0, le=1048576)
 
 class ChallengeAttachment(BaseModel):
-    type: str
+    type: ChallengeAttachmentType
     path: str
 
 
@@ -35,7 +36,7 @@ class ChallengeContainerProperties(BaseModel):
     image: str
     servicePort: int = Field(ge=1, le=65535)
     networkMode: Optional[ChallengeNetworkMode] = "Open"
-    enable_traffic_capture: Optional[bool] = None
+    enableTrafficCapture: Optional[bool] = None
     limits: Optional[InstanceLimits] = None
 
     def flat(self) -> dict:
@@ -43,7 +44,7 @@ class ChallengeContainerProperties(BaseModel):
         flat_obj = {
             "containerImage": self.image,
             "exposePort": self.servicePort,
-            "enableTrafficCapture": self.enable_traffic_capture,
+            "enableTrafficCapture": self.enableTrafficCapture,
         }
         if self.limits:
             flat_obj.update(self.limits.model_dump())
@@ -69,6 +70,14 @@ class ChallengeSpec(BaseModel):
     hidden: Optional[bool] = False
     maxAttempts: Optional[int] = None
     hints: Optional[list[str]] = None
+
+    def is_dynamic_deployment(self):
+        return "dynamic" in self.deployment.deploymentType.lower()
+
+    def serialize_model(self) -> ChallengeUpdateModel:
+        """dump a flat dict with no nesting for API requests"""
+        model = ChallengeUpdateModel()
+        return model
 
 
 class GameSpec:
