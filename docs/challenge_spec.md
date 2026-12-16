@@ -4,19 +4,19 @@
 
 A *challenge spec* is a YAML file that describes a single challenge so the CLI can
 push it to a remote GZ::CTF server with `gz game push-challenge`. The file must be
-named `challenge.yml` (or `challenge.yaml`) and live in the challenge directory:
+named `challenge.yaml` (or `challenge.yml`) and live in the challenge directory:
 
 ```sh
 gz game push-challenge --game-id [game_id] [challenge_directory]
 ```
 
-`push-challenge` looks for `challenge.yml` first, then falls back to
-`challenge.yaml`, in the directory you point it at.
+`push-challenge` looks for `challenge.yaml` first, then falls back to
+`challenge.yml`, in the directory you point it at.
 
 ```
 my-challenge/
-├── challenge.yml      # the spec described on this page
-├── attachment.zip     # files referenced from the spec
+├── challenge.yaml   # the spec described on this page
+├── chall.png       # files referenced from the spec
 └── ...
 ```
 
@@ -33,8 +33,8 @@ author: alice
 deployment:
   deploymentType: StaticAttachment
   attachment:
-    - type: Local
-      path: attachment.zip
+    type: file
+    path: chall.py
 
 flag:
   - "flag{t3xtb00k_rs4_15_br0k3n}"
@@ -58,11 +58,12 @@ author: bob
 
 deployment:
   deploymentType: StaticContainer
+  attachment:
+    type: archive
+    path: deploy/
   containers:
-    image: registry.example.com/notes:latest
+    image: example_ctf/notes:latest
     servicePort: 80
-    networkMode: Open
-    enable_traffic_capture: false
 
 flag:
   - "flag{st0r3d_x55_15_fun}"
@@ -75,8 +76,6 @@ scoring:
 
 hints:
   - "The flag is in the admin's cookies."
-maxAttempts: 0
-hidden: false
 ```
 
 ## Top-level fields
@@ -110,8 +109,8 @@ Describes how the challenge is delivered to players.
 
 | Field  | Type   | Required | Notes |
 |--------|--------|:--------:|-------|
-| `type` | string | yes      | `Local` for a file in the challenge directory, `Remote` for a URL. |
-| `path` | string | yes      | For `Local`, the file path relative to the challenge directory. For `Remote`, the download URL. |
+| `type` | string | yes      | `file` for a single file in the challenge directory, `remote` for a URL, `archive` (experimental) for specifying a directory to automatically build a zip archive for upload |
+| `path` | string | yes      | For `file` and `archive`, the file path relative to the challenge directory. For `remote`, the download URL. |
 
 ### containers
 
@@ -120,14 +119,14 @@ Describes how the challenge is delivered to players.
 | `image`                  | string  | yes      | —        | Container image reference. |
 | `servicePort`            | integer | yes      | —        | Port the service listens on, `1`–`65535`. |
 | `networkMode`            | string  | no       | `Open`   | One of [network modes](#network-modes). |
-| `enable_traffic_capture` | boolean | no       | `false`        | Capture challenge traffic for review. |
-| `limits`                 | object  | no       | —        | Per-instance resource limits: `cpu`, `memory`, `storage`. |
+| `enable_traffic_capture` | boolean | no       | `false`        | Capture challenge traffic for review (this only works when the platform proxy of GZ::CTF is enabled). |
+| `limits`                 | object  | no       | —        | Per-instance resource limits: `cpu`, `memory`, `storage`, cpu limits are in 0.1 cores while memory and storage limits are in MB |
 
 ## scoring
 
 | Field             | Type    | Required | Default | Notes |
 |-------------------|---------|:--------:|---------|-------|
-| `difficulty`      | float   | no       | `1.0`   | Score decay difficulty, `> 0` and `<= 5`. Higher means the score drops faster as more teams solve it. |
+| `difficulty`      | float   | no       | `1.0`   | Score decay difficulty, `> 0`. Higher means the score drops slower as more teams solve it. |
 | `base_points`     | integer | no       | `500`   | The starting (maximum) score, `> 0`. |
 | `min_score_ratio` | float   | no       | `0.2`   | The floor the score can decay to, as a fraction of `base_points`, between `0` and `1`. |
 | `bloodBonus`      | boolean | no       | `false`  | Whether first/second/third-blood bonuses apply to this challenge. |
@@ -147,11 +146,10 @@ Describes how the challenge is delivered to players.
 |---------------------|---------|
 | `StaticAttachment`  | A downloadable attachment with fixed flags. |
 | `StaticContainer`   | A shared container with fixed flags. |
-| `DynamicAttachment` | Per-team attachments (not yet supported by `push-challenge`). |
-| `DynamicContainer`  | Per-team containers with dynamic flags (not yet supported by `push-challenge`). |
+| `DynamicAttachment` | Per-team attachments (experimental). |
+| `DynamicContainer`  | Per-team containers with dynamic flags (experimental). |
 
-> **Note:** `push-challenge` does not yet support the dynamic challenge types;
-> pushing a `Dynamic*` challenge currently raises an error.
+> **Note:** `push-challenge` support on dynamic challenge types is currently experimental;
 
 ## Categories
 
