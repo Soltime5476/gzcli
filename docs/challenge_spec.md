@@ -101,7 +101,7 @@ Describes how the challenge is delivered to players.
 | Field            | Type                              | Required | Default | Notes |
 |------------------|-----------------------------------|:--------:|---------|-------|
 | `deploymentType` | [challenge type](#challenge-types) | yes     | —       | The kind of challenge. |
-| `attachment`     | list of [attachment](#attachment) | no       | —       | Files handed to players (attachment challenges). |
+| `attachment`     | [attachment](#attachment) | no       | —       | Files handed to players (attachment challenges). |
 | `containers`     | [containers](#containers)         | no       | —       | Container image configuration (container challenges). |
 | `scripts`        | object                            | no       | —       | Reserved for future build-script support. |
 
@@ -119,7 +119,7 @@ Describes how the challenge is delivered to players.
 | `image`                  | string  | yes      | —        | Container image reference. |
 | `servicePort`            | integer | yes      | —        | Port the service listens on, `1`–`65535`. |
 | `networkMode`            | string  | no       | `Open`   | One of [network modes](#network-modes). |
-| `enable_traffic_capture` | boolean | no       | `false`        | Capture challenge traffic for review (this only works when the platform proxy of GZ::CTF is enabled). |
+| `enableTrafficCapture` | boolean | no       | `false`        | Capture challenge traffic for review (this only works when the platform proxy of GZ::CTF is enabled). |
 | `limits`                 | object  | no       | —        | Per-instance resource limits: `cpu`, `memory`, `storage`, cpu limits are in 0.1 cores while memory and storage limits are in MB |
 
 ## scoring
@@ -127,8 +127,8 @@ Describes how the challenge is delivered to players.
 | Field             | Type    | Required | Default | Notes |
 |-------------------|---------|:--------:|---------|-------|
 | `difficulty`      | float   | no       | `1.0`   | Score decay difficulty, `> 0`. Higher means the score drops slower as more teams solve it. |
-| `base_points`     | integer | no       | `500`   | The starting (maximum) score, `> 0`. |
-| `min_score_ratio` | float   | no       | `0.2`   | The floor the score can decay to, as a fraction of `base_points`, between `0` and `1`. |
+| `basePoints`     | integer | no       | `500`   | The starting (maximum) score, `> 0`. |
+| `minScoreRatio` | float   | no       | `0.2`   | The floor the score can decay to, as a fraction of `basePoints`, between `0` and `1`. |
 | `bloodBonus`      | boolean | no       | `false`  | Whether first/second/third-blood bonuses apply to this challenge. |
 
 ## flags

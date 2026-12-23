@@ -1,0 +1,747 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ArchiveAttachment": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "archive",
+          "title": "Type",
+          "type": "string"
+        },
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        },
+        "name": {
+          "default": "chall.zip",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "path"
+      ],
+      "title": "ArchiveAttachment",
+      "type": "object"
+    },
+    "ChallengeBuildScripts": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "ChallengeBuildScripts",
+      "type": "object"
+    },
+    "ChallengeContainerProperties": {
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "title": "Image",
+          "type": "string"
+        },
+        "servicePort": {
+          "maximum": 65535,
+          "minimum": 1,
+          "title": "Serviceport",
+          "type": "integer"
+        },
+        "networkMode": {
+          "anyOf": [
+            {
+              "enum": [
+                "Open",
+                "Isolated",
+                "Custom"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "Open",
+          "title": "Networkmode"
+        },
+        "enableTrafficCapture": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enabletrafficcapture"
+        },
+        "limits": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstanceLimits"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "image",
+        "servicePort"
+      ],
+      "title": "ChallengeContainerProperties",
+      "type": "object"
+    },
+    "ChallengeScoring": {
+      "additionalProperties": false,
+      "properties": {
+        "difficulty": {
+          "default": 1.0,
+          "exclusiveMinimum": 0.0,
+          "maximum": 5.0,
+          "title": "Difficulty",
+          "type": "number"
+        },
+        "basePoints": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 500,
+          "title": "Basepoints"
+        },
+        "minScoreRatio": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 0.2,
+          "title": "Minscoreratio"
+        },
+        "bloodBonus": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": true,
+          "title": "Bloodbonus"
+        }
+      },
+      "title": "ChallengeScoring",
+      "type": "object"
+    },
+    "DynamicAttachmentDeployment": {
+      "additionalProperties": false,
+      "properties": {
+        "scripts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChallengeBuildScripts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "deploymentType": {
+          "const": "DynamicAttachment",
+          "title": "Deploymenttype",
+          "type": "string"
+        },
+        "attachments": {
+          "items": {
+            "$ref": "#/$defs/DynamicAttachmentItem"
+          },
+          "minItems": 1,
+          "title": "Attachments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "deploymentType",
+        "attachments"
+      ],
+      "title": "DynamicAttachmentDeployment",
+      "type": "object"
+    },
+    "DynamicAttachmentItem": {
+      "additionalProperties": false,
+      "properties": {
+        "flag": {
+          "maxLength": 127,
+          "minLength": 1,
+          "title": "Flag",
+          "type": "string"
+        },
+        "attachment": {
+          "discriminator": {
+            "mapping": {
+              "archive": "#/$defs/ArchiveAttachment",
+              "file": "#/$defs/FileAttachment",
+              "remote": "#/$defs/RemoteAttachment"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/FileAttachment"
+            },
+            {
+              "$ref": "#/$defs/ArchiveAttachment"
+            },
+            {
+              "$ref": "#/$defs/RemoteAttachment"
+            }
+          ],
+          "title": "Attachment"
+        }
+      },
+      "required": [
+        "flag",
+        "attachment"
+      ],
+      "title": "DynamicAttachmentItem",
+      "type": "object"
+    },
+    "DynamicContainerDeployment": {
+      "additionalProperties": false,
+      "properties": {
+        "scripts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChallengeBuildScripts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "containers": {
+          "$ref": "#/$defs/ChallengeContainerProperties"
+        },
+        "attachment": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "archive": "#/$defs/ArchiveAttachment",
+                  "file": "#/$defs/FileAttachment",
+                  "remote": "#/$defs/RemoteAttachment"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/FileAttachment"
+                },
+                {
+                  "$ref": "#/$defs/ArchiveAttachment"
+                },
+                {
+                  "$ref": "#/$defs/RemoteAttachment"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attachment"
+        },
+        "deploymentType": {
+          "const": "DynamicContainer",
+          "title": "Deploymenttype",
+          "type": "string"
+        }
+      },
+      "required": [
+        "containers",
+        "deploymentType"
+      ],
+      "title": "DynamicContainerDeployment",
+      "type": "object"
+    },
+    "FileAttachment": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "file",
+          "title": "Type",
+          "type": "string"
+        },
+        "path": {
+          "format": "path",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "path"
+      ],
+      "title": "FileAttachment",
+      "type": "object"
+    },
+    "InstanceLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "maximum": 1024,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cpu"
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "maximum": 1048576,
+              "minimum": 32,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Memory"
+        },
+        "storage": {
+          "anyOf": [
+            {
+              "maximum": 1048576,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Storage"
+        }
+      },
+      "title": "InstanceLimits",
+      "type": "object"
+    },
+    "RemoteAttachment": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "remote",
+          "title": "Type",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "path"
+      ],
+      "title": "RemoteAttachment",
+      "type": "object"
+    },
+    "StaticAttachmentDeployment": {
+      "additionalProperties": false,
+      "properties": {
+        "scripts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChallengeBuildScripts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "deploymentType": {
+          "const": "StaticAttachment",
+          "title": "Deploymenttype",
+          "type": "string"
+        },
+        "attachment": {
+          "discriminator": {
+            "mapping": {
+              "archive": "#/$defs/ArchiveAttachment",
+              "file": "#/$defs/FileAttachment",
+              "remote": "#/$defs/RemoteAttachment"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/FileAttachment"
+            },
+            {
+              "$ref": "#/$defs/ArchiveAttachment"
+            },
+            {
+              "$ref": "#/$defs/RemoteAttachment"
+            }
+          ],
+          "title": "Attachment"
+        }
+      },
+      "required": [
+        "deploymentType",
+        "attachment"
+      ],
+      "title": "StaticAttachmentDeployment",
+      "type": "object"
+    },
+    "StaticContainerDeployment": {
+      "additionalProperties": false,
+      "properties": {
+        "scripts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChallengeBuildScripts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "containers": {
+          "$ref": "#/$defs/ChallengeContainerProperties"
+        },
+        "attachment": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "archive": "#/$defs/ArchiveAttachment",
+                  "file": "#/$defs/FileAttachment",
+                  "remote": "#/$defs/RemoteAttachment"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/FileAttachment"
+                },
+                {
+                  "$ref": "#/$defs/ArchiveAttachment"
+                },
+                {
+                  "$ref": "#/$defs/RemoteAttachment"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attachment"
+        },
+        "deploymentType": {
+          "const": "StaticContainer",
+          "title": "Deploymenttype",
+          "type": "string"
+        }
+      },
+      "required": [
+        "containers",
+        "deploymentType"
+      ],
+      "title": "StaticContainerDeployment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "deployment": {
+      "discriminator": {
+        "mapping": {
+          "DynamicAttachment": "#/$defs/DynamicAttachmentDeployment",
+          "DynamicContainer": "#/$defs/DynamicContainerDeployment",
+          "StaticAttachment": "#/$defs/StaticAttachmentDeployment",
+          "StaticContainer": "#/$defs/StaticContainerDeployment"
+        },
+        "propertyName": "deploymentType"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/StaticAttachmentDeployment"
+        },
+        {
+          "$ref": "#/$defs/StaticContainerDeployment"
+        },
+        {
+          "$ref": "#/$defs/DynamicAttachmentDeployment"
+        },
+        {
+          "$ref": "#/$defs/DynamicContainerDeployment"
+        }
+      ],
+      "title": "Deployment"
+    },
+    "scoring": {
+      "$ref": "#/$defs/ChallengeScoring"
+    },
+    "category": {
+      "enum": [
+        "Misc",
+        "Crypto",
+        "Pwn",
+        "Web",
+        "Reverse",
+        "Blockchain",
+        "Forensics",
+        "Hardware",
+        "Mobile",
+        "PPC",
+        "AI",
+        "Pentest",
+        "OSINT"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "flag": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Flag"
+    },
+    "author": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Author"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "maxLength": 8192,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Description"
+    },
+    "prerequisites": {
+      "anyOf": [
+        {
+          "items": {},
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Prerequisites"
+    },
+    "hidden": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": false,
+      "title": "Hidden"
+    },
+    "maxAttempts": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Maxattempts"
+    },
+    "hints": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hints"
+    }
+  },
+  "required": [
+    "title",
+    "deployment",
+    "scoring",
+    "category"
+  ],
+  "title": "ChallengeSpec",
+  "type": "object",
+  "allOf": [
+    {
+      "description": "DynamicAttachment must define flags per item in deployment.attachments, not in the top-level flag field",
+      "if": {
+        "properties": {
+          "deployment": {
+            "properties": {
+              "deploymentType": {
+                "const": "DynamicAttachment"
+              }
+            },
+            "required": [
+              "deploymentType"
+            ]
+          }
+        },
+        "required": [
+          "deployment"
+        ]
+      },
+      "then": {
+        "not": {
+          "properties": {
+            "flag": {
+              "type": "array",
+              "minItems": 1
+            }
+          },
+          "required": [
+            "flag"
+          ]
+        }
+      }
+    },
+    {
+      "description": "StaticAttachment and StaticContainer require at least one top-level flag",
+      "if": {
+        "properties": {
+          "deployment": {
+            "properties": {
+              "deploymentType": {
+                "enum": [
+                  "StaticAttachment",
+                  "StaticContainer"
+                ]
+              }
+            },
+            "required": [
+              "deploymentType"
+            ]
+          }
+        },
+        "required": [
+          "deployment"
+        ]
+      },
+      "then": {
+        "required": [
+          "flag"
+        ],
+        "properties": {
+          "flag": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "description": "DynamicContainer requires exactly one flag template",
+      "if": {
+        "properties": {
+          "deployment": {
+            "properties": {
+              "deploymentType": {
+                "const": "DynamicContainer"
+              }
+            },
+            "required": [
+              "deploymentType"
+            ]
+          }
+        },
+        "required": [
+          "deployment"
+        ]
+      },
+      "then": {
+        "required": [
+          "flag"
+        ],
+        "properties": {
+          "flag": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 1
+          }
+        }
+      }
+    }
+  ]
+}
